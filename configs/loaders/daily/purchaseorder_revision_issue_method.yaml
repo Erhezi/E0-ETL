@@ -4,7 +4,7 @@ tags: [daily, transactional, PurchaseOrderRevisionIssueMethod]
 
 process:
   name: Purchase Order Revision Issue Method
-  frequency: Workdays
+  frequency: Daily
 
 # One row per PO: the export flattens the PO's revision relation to the
 # first-revision issue date, the revision count and the revision-level issue

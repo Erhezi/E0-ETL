@@ -7,7 +7,7 @@ tags: [daily, mdm, VendorItem]
 
 process:
   name: MDM Vendor Item
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

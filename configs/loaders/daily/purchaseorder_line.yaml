@@ -4,7 +4,7 @@ tags: [daily, transactional, PurchaseOrderLine]
 
 process:
   name: Purchase Order Line
-  frequency: Workdays
+  frequency: Daily
 
 # The main export plus three mapping inputs. The first file (alias `main`) is the
 # frame the pipeline processes; the other aliases are handed to the

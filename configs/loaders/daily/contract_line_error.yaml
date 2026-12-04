@@ -6,7 +6,7 @@ tags: [daily, operational, Preprocessor, ContractLineError]
 
 process:
   name: Contract Line Error
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

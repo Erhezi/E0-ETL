@@ -10,7 +10,7 @@ tags: [daily, mdm, Preprocessor, VendorLocation]
 
 process:
   name: MDM Vendor Location
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

@@ -4,7 +4,7 @@ tags: [daily, post_process]
 
 process:
   name: Payables Invoice Vendor GL Index
-  frequency: Workdays
+  frequency: Daily
 
 # Was a monthly hand-run; now part of the daily batch. The cadence change lives in
 # the SQL, not here: MakePayablesInvoiceWithVendorGLIndexStg rebuilds staging from a

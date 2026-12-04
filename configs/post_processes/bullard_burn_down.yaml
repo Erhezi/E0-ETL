@@ -4,7 +4,7 @@ tags: [daily, post_process]
 
 process:
   name: Bullard Burn Down
-  frequency: Workdays
+  frequency: Daily
 
 # Same upstream feeds as PLM. See plm.yaml for what each key does.
 requires:

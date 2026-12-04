@@ -7,7 +7,7 @@ tags: [daily, mdm, Manufacturer]
 
 process:
   name: MDM Manufacturer
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

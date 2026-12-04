@@ -7,7 +7,7 @@ tags: [daily, mdm, PayGroupName]
 
 process:
   name: MDM PayGroup Name
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

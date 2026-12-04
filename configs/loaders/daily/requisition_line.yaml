@@ -4,7 +4,7 @@ tags: [daily, transactional, RequisitionLine]
 
 process:
   name: Requisition Line
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: true

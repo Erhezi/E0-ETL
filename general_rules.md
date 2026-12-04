@@ -59,7 +59,11 @@ pair only untrimmed. Don't hack around it in a transform.
 
 ## Scheduling / destinations
 
-- Daily transactional loaders: tag `daily`, `process.frequency: Workdays`.
+- Daily loaders and post-processes: tag `daily`, `process.frequency: Daily`.
+  The `InforLoader Daily Run` task fires every day, weekends included (since
+  2026-11-26). `frequency` is only the label written to
+  `ETLHealth.ProcessFrequency` and the notify email; it does not control when
+  anything runs.
 - **O2 (`des2`) is the destination. PRIME (`des1`) is being retired**, and
   everything moves to O2 by the end of 2027 (README "Destinations"):
   - `des2`: `YNBBSTVWP02\PROCDATASRVPROD` / `PLMPreprocessorShared` / `infor`.

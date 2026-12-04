@@ -8,7 +8,7 @@ tags: [daily, mdm, ParItemBin]
 
 process:
   name: MDM Par Item Bin
-  frequency: Workdays
+  frequency: Daily
 
 source:
   multiple_input_files: false

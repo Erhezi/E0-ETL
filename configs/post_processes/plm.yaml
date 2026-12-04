@@ -4,7 +4,7 @@ tags: [daily, post_process]
 
 process:
   name: PLM Batch
-  frequency: Workdays
+  frequency: Daily
 
 # Loaders that must show SUCCESS in today's ETLHealth before this runs.
 # These are loader `name`s (configs/loaders/daily/*.yaml), not ETLHealth

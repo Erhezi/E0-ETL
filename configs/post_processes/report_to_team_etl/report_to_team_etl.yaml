@@ -17,7 +17,7 @@ process:
   # team's. (Its row is written after this step returns anyway, so it could never
   # publish itself in the same run.)
   name: Report to Team ETL
-  frequency: Workdays
+  frequency: Daily
 
 # Deliberately empty. A gated reporter would refuse to publish on exactly the days
 # the dashboard matters most -- the whole point is to publish failures too.

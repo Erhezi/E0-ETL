@@ -4,7 +4,7 @@ tags: [daily, post_process]
 
 process:
   name: Preprocessor Batch
-  frequency: Workdays
+  frequency: Daily
 
 # See plm.yaml for what each key does. The Preprocessor depends on the contract and
 # master-data feeds rather than the inventory ones.
