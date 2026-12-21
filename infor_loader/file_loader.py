@@ -48,6 +48,14 @@ from .transforms import (
 # make .str raise.
 _STRING_DTYPES = {"string", "empty", "mixed", "mixed-integer"}
 
+# Start of a web page, as lower-case bytes. Gateway error pages often have no doctype.
+_HTML_MARKERS = (b"<!doctype html", b"<html")
+_HTML_SCAN_CHUNK_BYTES = 8 * 1024 * 1024
+# Errors raised for an unusable source file. Their first line starts with one of these
+# and is reused as the ETLHealth Error value.
+_HTML_ERROR_PREFIX = "HTML: "
+_NO_ROW_ERROR_PREFIX = "NO ROW ERROR: "
+
 
 @dataclass
 class LoaderResult:
@@ -264,12 +272,20 @@ class FileLoader:
             file_path = source.resolve()
             source_paths.append(str(file_path))
             logger.info("Reading %s source %s", source.reader, file_path)
-            if source.reader == "csv":
-                df = pd.read_csv(file_path, **source.options)
-            elif source.reader == "excel":
-                df = pd.read_excel(file_path, **source.options)
-            else:
-                raise ValueError(f"Unsupported reader {source.reader!r} for {file_path}")
+            raise_if_html(file_path)
+            try:
+                if source.reader == "csv":
+                    df = pd.read_csv(file_path, **source.options)
+                elif source.reader == "excel":
+                    df = pd.read_excel(file_path, **source.options)
+                else:
+                    raise ValueError(f"Unsupported reader {source.reader!r} for {file_path}")
+            except pd.errors.EmptyDataError as exc:  # not even a header line
+                raise _no_row_error(file_path) from exc
+            # An empty frame loads cleanly and truncates the table to nothing
+            # (2026-10-19: ContractLineSimple_full shipped a header and 0 lines).
+            if df.empty and not source.allow_no_rows:
+                raise _no_row_error(file_path)
             dataframes[source.alias] = df
         return dataframes, source_paths
 
@@ -313,9 +329,9 @@ class FileLoader:
 
         source_warning = self._validate_expected_source_columns(df, logger)
 
-        # A header-only export (2026-10-19: ContractLineSimple_full shipped 0 lines)
-        # loads cleanly and truncates both sides to nothing, so flag it on the
-        # ETLHealth staging row instead of letting it pass as a plain SUCCESS.
+        # Only a source marked allow_no_rows gets here empty (_read_sources fails the
+        # rest). Loading it is right, but flag it on the ETLHealth staging row instead
+        # of letting it pass as a plain SUCCESS.
         if df.empty:
             empty_warning = "0 LINES (warning): source file has no data rows; loaded 0 rows, ETL continued."
             logger.warning(empty_warning)
@@ -1308,6 +1324,41 @@ def _committed_row_count(cnxn: Any, table: TableRef) -> int | None:
         return None
 
 
+def raise_if_html(file_path: str | Path) -> None:
+    """Fail when a source file contains a web page.
+
+    On 2026-12-18 Infor cut the ContractLineSimple_full export off at 45% and wrote
+    its own web page into the rest of the CSV. That run failed only because a word
+    from the page landed in a numeric column; in a file of plain text columns the
+    partial data would have replaced the full table. The whole file is scanned, since
+    the page starts wherever the export stopped.
+    """
+    overlap_bytes = max(len(marker) for marker in _HTML_MARKERS) - 1
+    overlap = b""  # end of the previous chunk, so a marker split across two is seen
+    newlines = 0  # newlines before the current window
+    with open(file_path, "rb") as handle:
+        while chunk := handle.read(_HTML_SCAN_CHUNK_BYTES):
+            window = overlap + chunk.lower()
+            hits = [at for marker in _HTML_MARKERS if (at := window.find(marker)) != -1]
+            if hits:
+                line = newlines + window.count(b"\n", 0, min(hits)) + 1
+                raise ValueError(
+                    f"{_HTML_ERROR_PREFIX}web page found in {Path(file_path).name}, line {line}\n"
+                    f"The export was cut off or replaced by a web page. Nothing was loaded "
+                    f"from it; export the file again and rerun."
+                )
+            overlap = window[-overlap_bytes:]
+            newlines += window.count(b"\n") - overlap.count(b"\n")
+
+
+def _no_row_error(file_path: str | Path) -> ValueError:
+    return ValueError(
+        f"{_NO_ROW_ERROR_PREFIX}{Path(file_path).name} has no data rows\n"
+        f"Nothing was loaded from it; export the file again and rerun. If this export can "
+        f"genuinely be empty, set allow_no_rows: true on it in the loader YAML."
+    )
+
+
 def classify_error(error_text: str | None) -> str | None:
     """Bucket a failure into a short code for the ETLHealth ``Error`` column.
 
@@ -1318,6 +1369,9 @@ def classify_error(error_text: str | None) -> str | None:
     """
     if not error_text:
         return None
+    # The first line of these already names the source file at fault.
+    if error_text.startswith((_HTML_ERROR_PREFIX, _NO_ROW_ERROR_PREFIX)):
+        return error_text.splitlines()[0]
     text = error_text.lower()
     # A prod-promotion step marked failed solely because its staging load failed in the
     # same run (the promotion was never attempted). Matched exactly against the marker

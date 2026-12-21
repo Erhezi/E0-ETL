@@ -22,6 +22,17 @@ CONNECT_RETRY_DELAYS_SECONDS = (10, 30, 60)
 # Bad credentials (28000) raise InterfaceError and are never retried.
 _TRANSIENT_SQLSTATES = frozenset({"08001", "08S01", "HYT00", "HYT01"})
 
+# TRUNCATE needs a schema-modification (Sch-M) lock. It waits for every query already
+# using the table, and while it waits every new query on that table queues behind it,
+# so one TRUNCATE stuck behind a long reader makes the table unreadable for everyone.
+# On 2026-12-10 the loads of infor.MDM_ITEM and infor.MDM_VENDOR sat like that for
+# ~40 min (10:14 -> 10:55). Four attempts of 20s with 10s pauses: gives up after ~110s.
+TRUNCATE_LOCK_WAIT_SECONDS = 20
+TRUNCATE_RETRY_PAUSE_SECONDS = 10
+TRUNCATE_LOCK_BUDGET_SECONDS = 120
+# SQL Server message 1222, "Lock request time out period exceeded.", as pyodbc words it.
+_LOCK_TIMEOUT_MESSAGE_NUMBER = "(1222)"
+
 
 def _is_transient_connect_error(exc: Exception) -> bool:
     import pyodbc
@@ -133,10 +144,75 @@ def get_insert_columns(cnxn: Any, table: TableRef, *, skip_identity_columns: boo
     return [column["name"] for column in columns]
 
 
+class TruncateLockTimeout(RuntimeError):
+    """TRUNCATE could not get its table lock in time; the table was left unchanged."""
+
+
+def _is_lock_timeout(exc: Exception) -> bool:
+    import pyodbc
+
+    return isinstance(exc, pyodbc.Error) and any(
+        _LOCK_TIMEOUT_MESSAGE_NUMBER in str(arg) for arg in exc.args
+    )
+
+
 def truncate_table(cnxn: Any, table: TableRef) -> None:
+    """TRUNCATE ``table`` and commit, giving up if its lock is not free within ~2 minutes.
+
+    Each attempt waits at most TRUNCATE_LOCK_WAIT_SECONDS for the lock, then steps
+    aside for TRUNCATE_RETRY_PAUSE_SECONDS so the queries queued behind it get
+    through. Raises TruncateLockTimeout, with the table untouched, once the budget is
+    spent. Retries print a WARNING to stderr, which ``capture_streams`` copies into
+    the run's log file, as connect_sql_server's retries do.
+    """
+    statement = f"TRUNCATE TABLE {table.qualified_name()}"
+    started = time.monotonic()
+    deadline = started + TRUNCATE_LOCK_BUDGET_SECONDS
     cursor = cnxn.cursor()
-    cursor.execute(f"TRUNCATE TABLE {table.qualified_name()}")
-    cnxn.commit()
+    try:
+        cursor.execute(f"SET LOCK_TIMEOUT {TRUNCATE_LOCK_WAIT_SECONDS * 1000}")
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                cursor.execute(statement)
+                cnxn.commit()
+                return
+            except Exception as exc:
+                if not _is_lock_timeout(exc):
+                    raise
+                # A lock timeout aborts only the statement and leaves the implicit
+                # transaction open. Every caller commits its writes before calling
+                # here, so rolling back discards nothing but the failed attempt.
+                cnxn.rollback()
+                if (
+                    time.monotonic() + TRUNCATE_RETRY_PAUSE_SECONDS + TRUNCATE_LOCK_WAIT_SECONDS
+                    > deadline
+                ):
+                    raise TruncateLockTimeout(
+                        f"TRUNCATE of {table.display_name(include_server=True)} could not get "
+                        f"its table lock in {attempt} attempt(s) over "
+                        f"{time.monotonic() - started:.0f}s: another "
+                        f"session is using the table. The table was left unchanged; rerun "
+                        f"this load once that session has finished."
+                    ) from exc
+                print(
+                    f"WARNING: TRUNCATE of {table.display_name(include_server=True)} waited "
+                    f"{TRUNCATE_LOCK_WAIT_SECONDS}s for its lock on attempt {attempt} "
+                    f"(another session is using the table); retrying in "
+                    f"{TRUNCATE_RETRY_PAUSE_SECONDS}s.",
+                    file=sys.stderr,
+                )
+                time.sleep(TRUNCATE_RETRY_PAUSE_SECONDS)
+    finally:
+        # Back to the server default (wait indefinitely) so the insert that follows on
+        # this connection behaves as it always has. Best effort: if the connection is
+        # broken, the error that got us here is the one worth raising.
+        try:
+            cursor.execute("SET LOCK_TIMEOUT -1")
+        except Exception:
+            pass
+        cursor.close()
 
 
 def get_max_value(cnxn: Any, table: TableRef, column: str) -> Any:

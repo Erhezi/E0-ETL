@@ -14,6 +14,7 @@ source:
     - alias: main
       input: contract_line_error   # path + filename: see configs\file_folder_loader_config.yaml
       reader: csv
+      allow_no_rows: true   # no open errors is a valid export; elsewhere 0 rows fails with NO ROW ERROR
       options:
         dtype: str
 

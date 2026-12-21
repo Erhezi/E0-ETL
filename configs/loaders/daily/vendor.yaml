@@ -46,7 +46,7 @@ health_table:
 
 logging:
   # <loader name> is substituted with this loader's name (vendor).
-  log_root: '\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\logs'
+  log_root: '\\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\logs'
   level: INFO
   console: true          # echo run logs to the console (stderr) for Task Scheduler output
   capture_streams: true  # capture stdout/stderr (prints, warnings, tracebacks) into the log file
@@ -55,7 +55,7 @@ logging:
 # appended (original extension kept), e.g. PRD_DataTeam_VM_DL_20260901.csv.
 # <loader name> is substituted with this loader's name. Set enabled: false to skip.
 archive:
-  path: '\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\archived'
+  path: '\\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\archived'
 
 # direct_load: the final table is loaded in place (no staging step). Column
 # validation and pk_check run first, then TRUNCATE, then the batched insert --

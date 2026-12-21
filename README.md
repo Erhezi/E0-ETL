@@ -658,6 +658,8 @@ A failed step is logged `FAILED`; the full traceback goes to the per-run log fil
 | `Error` value | Meaning |
 | --- | --- |
 | `FILE NOT FOUND` | the source file could not be located; a multi-input loader names the missing input(s), e.g. `FILE NOT FOUND: expected file(s) fd3, fd5 missing` |
+| `HTML` | the source file contains a web page (a cut-off or failed export), with the file and line, e.g. `HTML: web page found in Item.csv, line 5021`; nothing is loaded, so export the file again |
+| `NO ROW ERROR` | a source file has no data rows, e.g. `NO ROW ERROR: Item.csv has no data rows`; nothing is loaded, so the table keeps its last good data. An export that can genuinely be empty sets `allow_no_rows: true` on its `source.files` entry (`contract_line_error`): it loads 0 rows with a `0 LINES (warning)` instead |
 | `COLUMN NOT FOUND` | an expected **loaded** source column is absent from the file |
 | `PK VIOLATION` | primary-key duplicate (SQL insert or the app-side `pk_check`) |
 | `UX VIOLATION` | unique key / unique index violation |

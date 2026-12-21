@@ -303,6 +303,9 @@ class SourceFile:
     # run path look this file's download rule back up in the registry to gate the
     # loader on a fresh download. Just a string -- no coupling to file_folder.
     input_key: str | None = None
+    # A file with no data rows fails the run (NO ROW ERROR) unless this is set, for an
+    # export that can genuinely be empty (contract_line_error: no open errors).
+    allow_no_rows: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SourceFile":
@@ -314,6 +317,7 @@ class SourceFile:
             options=dict(data.get("options", {})),
             pick_latest=bool(data.get("pick_latest", False)),
             input_key=data.get("input_key"),
+            allow_no_rows=bool(data.get("allow_no_rows", False)),
         )
 
     def resolve(self) -> Path:

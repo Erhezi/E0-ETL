@@ -88,7 +88,7 @@ health_table:
 
 logging:
   # <loader name> is substituted with this process's name (payablesinvoice_vendor_gl_index).
-  log_root: '\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\logs'
+  log_root: '\\montefiore.org\centralfiles\data\Procurement PMO\dli2\DailyLoader\<loader name>\logs'
   level: INFO
   console: true
   capture_streams: true

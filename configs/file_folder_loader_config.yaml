@@ -100,6 +100,8 @@ inputs:
         - 'Inventory_Trx_and_Balance[+ ]-[+ ]Export[+ ]To[+ ]CS (*).csv'
         - 'Inventory_Trx_and_Balance%2B-%2BExport%2BTo%2BCS.csv'
         - 'Inventory_Trx_and_Balance%2B-%2BExport%2BTo%2BCS (*).csv'
+        - 'Inventory_Trx_and_Balance.csv'
+        - 'Inventory_Trx_and_Balance (*).csv'
 
   payablesinvoice_distribution:
     folder: temp_export
