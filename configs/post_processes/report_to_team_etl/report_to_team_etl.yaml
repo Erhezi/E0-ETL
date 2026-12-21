@@ -48,7 +48,7 @@ destinations:
         params:
           - "${report_date}"
           - 1
-          - Dan Li
+          - dli2
           - Report to Team ETL
         # Delete+insert rather than MERGE: it is this framework's own
         # `pk_delete_insert` promotion strategy, and it makes the publish idempotent

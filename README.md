@@ -1216,7 +1216,7 @@ servers still work in parallel inside each process.
 The Procurement data team keeps a shared status table,
 `ETL.dbo.ETL_Health_Status` on O2, which feeds the team's Power BI dashboard. The
 `report_to_team_etl` post-process publishes our ETLHealth rows into it so our loaders
-appear there alongside everyone else's jobs, owned by `Dan Li`. It is configured at
+appear there alongside everyone else's jobs, owned by `dli2`. It is configured at
 `configs\post_processes\report_to_team_etl\report_to_team_etl.yaml` -- kept in its
 own folder because it publishes a report rather than moving data, so it does not read
 as a fifth nightly process.
