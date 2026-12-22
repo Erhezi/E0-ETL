@@ -125,6 +125,17 @@ inputs:
         - 'AP_invoices_backbone_DL%2B-%2BExport%2BTo%2BCSV.csv'
         - 'AP_invoices_backbone_DL%2B-%2BExport%2BTo%2BCSV (*).csv'
 
+  # Added 2026-12-22. Its loader is disabled until go-live; see the comments at
+  # the top of payablesinvoice_header_amount.yaml.
+  payablesinvoice_header_amount:
+    folder: temp_export
+    name: 'PayablesInvoice_Amount.csv'
+    tags: [daily]
+    download:
+      patterns:
+        - 'PayablesInvoice_Amount.csv'
+        - 'PayablesInvoice_Amount (*).csv'
+
   payablesinvoice_payment:
     folder: temp_export
     name: 'PRD_DataTeam_PayablesInvoicePayment_ZFCH.csv'
