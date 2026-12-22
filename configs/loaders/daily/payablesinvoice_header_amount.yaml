@@ -31,7 +31,9 @@ destinations:
     staging:
       table: payablesinvoice_amount_stg
     prod:
-      table: PayablesInvoice_Amount
+      # All caps like the other [infor] prod tables (renamed 2026-12-22 from
+      # PayablesInvoice_Amount, see des2_infor_rename_prod_table_caps.sql).
+      table: PAYABLESINVOICE_AMOUNT
       # PK-level replace, the same as [infor].[sp_UpdatePayablesInvoiceHeader]:
       # DELETE prod rows matching staging on (Company, PayablesInvoice), then
       # INSERT all staging rows. Both statements run on one connection with a
