@@ -23,18 +23,20 @@ source:
       # `name` is a glob; pick the newest match if more than one is ever present.
       pick_latest: true
       options:
-        # This loader reads only the PPE_FACILITY sheet (NOT PPE_FACILITY_old);
-        # row 1 is the real header. dtype=str keeps everything as text; typing and
-        # blank-filling happen in the mapping below.
+        # This loader reads only the PPE_FACILITY sheet; row 1 is the real header.
+        # dtype=str keeps everything as text (PFI codes keep their leading zeros,
+        # e.g. 0776); typing and blank-filling happen in the mapping below.
         sheet_name: PPE_FACILITY
         dtype: str
 
 # DIRECT LOAD on two servers: PPE reference data has no staging table -- each
 # destination's single table is truncate+inserted in place (same pattern as the
 # mdm direct loaders, e.g. daily\item.yaml). des1 lives in PRIME; des2 is the
-# infor-side copy in the dedicated PPE database, schema ppe. Both tables VERIFIED
-# to have the identical 11 columns and PK_PPEFacility on (FacilityShortName) via
-# table-info / sys.indexes on 2026-08-06.
+# infor-side copy in the dedicated PPE database, schema ppe. The sheet was
+# redesigned on 2026-12-23 (Type, PFI, Max Beds, Average Daily Census, Applicable
+# Positivity Rate; StuffedBeds/InpatientBeds dropped), so des2 has the 14-column
+# table from sql\ppe_facility\des2_ppe_facility_v2.sql. PK_PPEFacility is still on
+# (FacilityShortName). des1 was the old 11-column layout.
 destinations:
   - name: des1
     enabled: false  # PRIME tables dropped 2026-11-17 -- des1 retired, O2 (des2) only
@@ -86,8 +88,8 @@ validation:
     baseline: prod                  # which already-in-DB table to read MAX from: prod | staging
     skip_if_db_empty: true          # first-ever load has nothing to overlap -> skip instead of fail
 
-# PK_PPEFacility is on (FacilityShortName) on both destination tables and the
-# sheet is one row per facility (0 duplicate keys in the 2026-08-06 sample). A
+# PK_PPEFacility is on (FacilityShortName) and the sheet is one row per facility
+# (17 rows, 0 duplicate keys in the 2026-12-23 workbook). A
 # duplicate would be an authoring defect -- fail here, BEFORE the truncate+insert
 # touches the table.
 fail_on_pk_duplicates: true
@@ -99,19 +101,24 @@ field_config:
   datetime_format: '%Y-%m-%d %H:%M:%S'
 
   # PK check runs after mapping/data conversion, so this is the destination column
-  # name (matches PK_PPEFacility on both destination tables).
+  # name (matches PK_PPEFacility).
   pk_check: [FacilityShortName]
 
   # Loaded columns, ordered like the destination table. Row format:
   #   [source_or_computed, destination, type_to_convert_to_in_python, destination_datatype, origin]
   # NOTE the source->destination rename 'IMDCSTRMDist' -> IMDSCSTRMDist (the DB
-  # column transposes the SC/CS). StuffedBeds/InpatientBeds are int and NOT NULL
-  # in the DB; the sheet always ships them (blanks would land as NULL and be
-  # rejected -- an authoring defect, not something to paper over with a default).
+  # column transposes the SC/CS; ppe.vw_N5H1_PPE reads it by that name). It is each
+  # site's share of the IMDCSTRM (Bullard) stock, so the column should add up to 1.
+  # MaxBeds is int and NOT NULL in the DB; the sheet always ships it (a blank would
+  # land as NULL and be rejected -- an authoring defect, not something to paper over
+  # with a default). AverageDailyCensus / ApplicablePositivityRate only matter for
+  # Type = 'Long Term'. PFI is blank for the two warehouses and lands as ''.
+  # ppe.vw_N5H1_PPE_COMPLIANCE_REQUIREMENT reads Type, MaxBeds, AverageDailyCensus
+  # and ApplicablePositivityRate.
   # type: string | date | datetime | float | int
-  # Destination names/types VERIFIED against PRIME.[DM_MONTYNT\dli2].PPE_FACILITY
-  # and PPE.[ppe].PPE_FACILITY on 2026-08-06.
   mapping:
+    - [Type, Type, string, varchar(20), source]
+    - [PFI, PFI, string, varchar(10), source]
     - [Facility, Facility, string, varchar(150), source]
     - [FacilityShortName, FacilityShortName, string, varchar(40), source]
     - [EntityLv1, EntityLv1, string, varchar(10), source]
@@ -119,7 +126,8 @@ field_config:
     - [Location, Location, string, varchar(20), source]
     - [IMDCSTRM, IMDCSTRM, string, varchar(10), source]
     - [Company, Company, string, varchar(10), source]
-    - [StuffedBeds, StuffedBeds, int, int, source]
-    - [InpatientBeds, InpatientBeds, int, int, source]
+    - [Max Beds, MaxBeds, int, int, source]
+    - [Average Daily Census, AverageDailyCensus, float, "decimal(9, 2)", source]
+    - [Applicable Positivity Rate, ApplicablePositivityRate, float, "decimal(11, 10)", source]
     - [IMDCSTRMDist, IMDSCSTRMDist, float, "decimal(5, 4)", source]
     - [LastUpdateDate, LastUpdateDate, datetime, date, source]
